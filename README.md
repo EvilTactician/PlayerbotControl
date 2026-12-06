@@ -1,10 +1,10 @@
-# Playerbot Control 1.2.4
+# Playerbot Control 1.2.5
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.2.4-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.2.5-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -88,7 +88,7 @@ Groups you leave open stay open. Anything that can't be undone asks first.
 | **Maintenance** | Playerbots' maintenance for every bot in your group: repairs, reagents, food, ammo, spells and the like. The server allows four bots per ten seconds, so the number on the button counts down. Shift-click: Autogear. |
 | **Autogear** | Gives every bot in your group new gear for its level from the server's item pool, within the server's limits. Replaces what they wear, so it asks first. It's Shift-click on Maintenance; tick **Separate Autogear button** on the Buttons page to have it as its own button instead. |
 | **Sell** | Each bot sells to a vendor it is standing next to. Left-click: grey items only. Shift-click: everything the bots count as vendor trash, after they equip upgrades from their bags; asks first. Right-click: opens the bags of the bot you have targeted, to sell items one by one (see [Bag window](#bag-window)). |
-| **Trade** | Opens a trade with the bot you have targeted and shows its bags. Click an item and the bot puts it in the trade window. |
+| **Trade** | Opens a trade with the bot you have targeted and shows its bags. Click an item and the bot puts it in the trade window. A bot on Passive can't answer a trade, so the addon checks first and tells you to set your bots Active. |
 | **Level sync** | Runs mod-levelsync's level sync (`.levelsync level on`). Only shown when the server has the module. |
 | **Raid tokens** | mod-token-turnin. Left-click: check what would be redeemed, changing nothing. Shift-click: redeem, after asking. Only shown when the server has the module. |
 
@@ -162,6 +162,10 @@ the Hearthstone to the bot's always-loot list and takes it off again straight aw
 list makes Playerbots save the bot. The list ends as it was, and a Hearthstone never drops anyway. This
 needs the bridge's `LOOT_RULE_ITEM_V1`; without it bots simply aren't saved. If a bot can't be saved
 (for example because it's dead), the addon says so in chat.
+
+Passive is taken off a bot just before it's saved, so it's never saved: a bot always comes back Active.
+A passive bot ignores almost everything, trades included, so one that came back passive could leave you
+stuck "already trading" until you log out. Stay and Follow are kept, so parked bots still stay put.
 
 ### Key bindings
 
@@ -252,7 +256,7 @@ Server settings some buttons depend on, all in `playerbots.conf`:
 | 1.0.1 | Reset raid lockouts recognises a server that lets players use dot commands but not `.instance unbind`, and falls back to mod-levelsync at once. |
 | 1.0.2 | Quick group checks every invite: it frees a bot stuck in another group (game masters), names it otherwise, and only lists bots it actually invited. |
 | 1.1.x | Careful pull and Pull, with key bindings. |
-| **1.2.x** (now) | Faster Careful pull and a chosen puller; Trade and a bag window to sell single items, with buyback; module checks remembered per realm; Logout of every bot; Autogear on Maintenance, Revive on Release; Reset dungeons removed (Reset raid lockouts covers it); bots saved before logging out and after a park or AI reset (1.2.3); you as the puller (1.2.4). |
+| **1.2.x** (now) | Faster Careful pull and a chosen puller; Trade and a bag window to sell single items, with buyback; module checks remembered per realm; Logout of every bot; Autogear on Maintenance, Revive on Release; Reset dungeons removed (Reset raid lockouts covers it); bots saved before logging out and after a park or AI reset (1.2.3); you as the puller (1.2.4); Passive never saved, and Trade checks for it (1.2.5). |
 
 ## Things to know
 

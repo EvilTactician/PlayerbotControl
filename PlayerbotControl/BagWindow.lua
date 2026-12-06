@@ -223,6 +223,26 @@ function BagWindow:OpenFor(mode)
         return
     end
 
+    -- A passive bot can't answer a trade, which would leave you stuck
+    -- "already trading" until you log out, so check before asking.
+    if mode == "trade" then
+        Bridge:BotStrategies(target, function(combat, nonCombat)
+            if nonCombat and nonCombat.passive then
+                PBC:Print("Trade: " .. target .. " is on Passive, and a passive bot can't answer a trade. Set your bots Active first.")
+                return
+            end
+            if UnitName("target") ~= target or not CheckInteractDistance("target", 2) then
+                PBC:Print("Trade: keep " .. target .. " targeted and within trading range.")
+                return
+            end
+            self:Show(mode, target, label)
+        end)
+        return
+    end
+    self:Show(mode, target, label)
+end
+
+function BagWindow:Show(mode, target, label)
     self:Create()
     self.mode = mode
     self.bot = target
