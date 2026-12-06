@@ -408,11 +408,7 @@ local function lootRule(bot, action, callback)
     end, callback)
 end
 
-function Bridge:SaveBot(bot, callback)
-    if not self:Supports("LOOT_RULE_ITEM_V1") then
-        callback(false, "UNSUPPORTED")
-        return
-    end
+local function saveLootRule(bot, callback)
     lootRule(bot, "ADD", function(ok, reason)
         if not ok then
             callback(false, reason)
@@ -429,6 +425,39 @@ function Bridge:SaveBot(bot, callback)
             end)
         end
         undoStep(1)
+    end)
+end
+
+-- Passive comes off before a save, so it's never saved: a passive bot can't
+-- answer a trade, and would otherwise come back passive after its next login.
+-- Paced like the loot rules, within the bridge's 24 strategy changes per 2 s.
+local STRATEGY_LIMIT, STRATEGY_WINDOW = 20, 2.1
+local strategySent = {}
+
+local function pacedStrategy(bot, state, changes, callback)
+    local now = GetTime()
+    while strategySent[1] and now - strategySent[1] >= STRATEGY_WINDOW do
+        table.remove(strategySent, 1)
+    end
+    if #strategySent >= STRATEGY_LIMIT then
+        PBC:After(STRATEGY_WINDOW - (now - strategySent[1]) + 0.05, function()
+            pacedStrategy(bot, state, changes, callback)
+        end)
+        return
+    end
+    strategySent[#strategySent + 1] = now
+    Bridge:BotStrategy(bot, state, changes, callback)
+end
+
+function Bridge:SaveBot(bot, callback)
+    if not self:Supports("LOOT_RULE_ITEM_V1") then
+        callback(false, "UNSUPPORTED")
+        return
+    end
+    pacedStrategy(bot, "N", "-passive", function()
+        pacedStrategy(bot, "C", "-passive", function()
+            saveLootRule(bot, callback)
+        end)
     end)
 end
 
