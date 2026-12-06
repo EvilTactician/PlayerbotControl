@@ -17,6 +17,7 @@ local SIZE = 32
 local GAP = 4
 local COLUMNS = 8
 local BUYBACK_SLOTS = 12
+local TRADE_WAIT = 5 -- seconds a bot gets to answer a trade
 
 local REASONS = {
     VENDOR_NOT_FOUND = "isn't standing next to a vendor",
@@ -176,6 +177,8 @@ function BagWindow:Create()
     events:RegisterEvent("TRADE_SHOW")
     events:RegisterEvent("TRADE_CLOSED")
     events:SetScript("OnEvent", function(_, event)
+        -- Any trade window opening or closing ends the wait for an answer.
+        BagWindow.attempt = nil
         if BagWindow.mode ~= "trade" or not frame:IsShown() then
             return
         end
@@ -251,6 +254,20 @@ function BagWindow:Show(mode, target, label)
     if mode == "trade" then
         self:SetStatus("Opening a trade with " .. target .. "...")
         InitiateTrade("target")
+        -- A bot that doesn't answer (for example someone else's bot on
+        -- Passive) leaves you "already trading" with nobody until you log
+        -- out, so a request still unanswered after a while is cancelled.
+        local attempt = {}
+        self.attempt = attempt
+        PBC:After(TRADE_WAIT, function()
+            if self.attempt == attempt and not self.trading and not TradeFrame:IsShown() then
+                CancelTrade()
+                PBC:Print("Trade: " .. target .. " didn't answer the trade, so it was cancelled. It may be on Passive.")
+                if self.mode == "trade" and self.frame:IsShown() then
+                    self.frame:Hide()
+                end
+            end
+        end)
     else
         self:SetStatus("Click an item and " .. target .. " sells it to the vendor it's standing next to.")
     end
