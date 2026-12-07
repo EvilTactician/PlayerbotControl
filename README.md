@@ -1,10 +1,10 @@
-# Playerbot Control 1.3.0
+# Playerbot Control 1.3.1
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.3.0-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.3.1-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -158,10 +158,10 @@ In the Sell window:
 
 - **Sell shown** sells everything the tab and search show, after asking (with the total).
 - **Suggested** lists what the bot most likely doesn't need: grey items, consumables 10 or more levels below
-  it, and trade goods (switch those off under Behaviour in the options, to trade them to yourself instead).
+  it (not sharpening stones, weightstones or oils, which bots use), and trade goods (switch those off under Behaviour in the options, to trade them to yourself instead).
   **Clean up** sells them all, after showing the list.
-- **Quest**: **Destroy shown** destroys quest items, after showing the list. Many can't be sold. Clicking
-  a single quest item that can't be sold offers to destroy it.
+- **Quest**: **Destroy shown** destroys quest items, after showing the list. Many can't be sold.
+- Clicking any single item that can't be sold offers to destroy it instead, in every tab.
 - Protected items are never suggested or sold in bulk: rare and better, soulbound gear, the Hearthstone,
   and your **keep list**. Alt-click an item to put it on the keep list, or take it off; kept items show a lock.
 

@@ -11,11 +11,13 @@
 -- In the Sell window:
 --   Sell shown     sells what the tab and search show, protected items aside
 --   Suggested      what the bot most likely doesn't need: grey items,
---                  consumables 10 or more levels below it and (an option)
+--                  consumables 10 or more levels below it (not weapon
+--                  stones and oils, which bots use) and (an option)
 --                  trade goods. Clean up sells them all.
 --   Quest          Destroy shown destroys quest items, which often can't be sold
 -- Protected, so never suggested or done in bulk: rare or better, soulbound
 -- gear, the Hearthstone and your keep list (Alt-click an item).
+-- An item that can't be sold offers to be destroyed when clicked.
 
 local PBC = PlayerbotControl
 local Bridge = PBC.Bridge
@@ -25,7 +27,7 @@ PBC.BagWindow = BagWindow
 
 local SIZE = 32
 local GAP = 4
-local COLUMNS = 10
+local COLUMNS = 11
 local BUYBACK_SLOTS = 12
 local TRADE_WAIT = 5      -- seconds a bot gets to answer a trade
 local HEARTHSTONE = 6948
@@ -69,6 +71,9 @@ local REASONS = {
     NOT_ENOUGH_MONEY = "doesn't have the money to buy it back",
 }
 
+-- Refusals that mean the item can only be destroyed.
+local UNSELLABLE = { QUEST_ITEM = true, NO_SELL_PRICE = true }
+
 local function reasonText(reason)
     return REASONS[reason] or ("refused (" .. tostring(reason) .. ")")
 end
@@ -91,6 +96,10 @@ local function classOf(itemType)
     return classIds[itemType]
 end
 
+-- Sharpening stones, weightstones and oils: bots use these, so they're
+-- never suggested. (The subclass name as the English client shows it.)
+local ENHANCEMENT = "Item Enhancement"
+
 local CLASS_GROUP = { [1] = "gear", [2] = "gear", [4] = "consume", [6] = "trade", [10] = "trade", [12] = "quest" }
 
 -- Fills in what the client knows about an item. False while it isn't cached.
@@ -98,13 +107,14 @@ local function describe(entry)
     if entry.name then
         return true
     end
-    local name, itemLink, quality, itemLevel, minLevel, itemType, _, _, _, _, sellPrice = GetItemInfo(entry.itemId)
+    local name, itemLink, quality, itemLevel, minLevel, itemType, itemSubType, _, _, _, sellPrice = GetItemInfo(entry.itemId)
     if not name then
         return false
     end
     entry.name, entry.link, entry.quality = name, itemLink, quality or 1
     entry.level = (minLevel and minLevel > 0) and minLevel or (itemLevel or 0)
     entry.sellPrice = sellPrice or 0
+    entry.enhancement = itemSubType == ENHANCEMENT
     if entry.quality == 0 then
         entry.group = "junk"
     else
@@ -128,7 +138,7 @@ local function isSuggested(entry, botLevel)
         return true
     end
     if entry.group == "consume" then
-        return botLevel and entry.level > 0 and botLevel - entry.level >= CONSUMABLE_GAP
+        return not entry.enhancement and botLevel and entry.level > 0 and botLevel - entry.level >= CONSUMABLE_GAP
     end
     if entry.group == "trade" then
         return PBC.db.suggestTradeGoods
@@ -182,9 +192,9 @@ local function itemButton(parent)
 
     local lock = button:CreateTexture(nil, "OVERLAY")
     lock:SetTexture("Interface\\Buttons\\LockButton-Locked-Up")
-    lock:SetWidth(16)
-    lock:SetHeight(16)
-    lock:SetPoint("TOPLEFT", button, "TOPLEFT", -3, 3)
+    lock:SetWidth(20)
+    lock:SetHeight(20)
+    lock:SetPoint("TOPLEFT", button, "TOPLEFT", -4, 4)
     button.lock = lock
 
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -245,13 +255,15 @@ function BagWindow:Create()
     frame:SetWidth(COLUMNS * (SIZE + GAP) + 28)
     frame:SetHeight(200)
     frame:SetPoint("CENTER", UIParent, "CENTER", 250, 0)
-    frame:SetFrameStrata("DIALOG")
+    -- Below DIALOG, so confirmation pop-ups always show on top of it.
+    frame:SetFrameStrata("HIGH")
     frame:SetBackdrop({
-        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
         tile = true, tileSize = 32, edgeSize = 32,
         insets = { left = 11, right = 12, top = 12, bottom = 11 },
     })
+    frame:SetBackdropColor(0.05, 0.05, 0.05, 0.95)
     frame:EnableMouse(true)
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
@@ -543,7 +555,7 @@ function BagWindow:UpdateTabs()
             button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 16 + column * (tabWidth + 4), -62 - row * 22)
             index = index + 1
             local count = #self:Filter(button.id)
-            button:SetText(button.label .. " " .. count)
+            button:SetText(button.label .. " |cffffffff" .. count .. "|r")
             if button.id == self.tab then
                 button:LockHighlight()
             else
@@ -696,7 +708,7 @@ function BagWindow:Hint(entry)
         if entry.soulbound then
             lines[#lines + 1] = "Soulbound"
         end
-        if entry.group == "quest" and (entry.sellPrice or 0) <= 0 then
+        if entry.name and entry.sellPrice <= 0 and entry.itemId ~= HEARTHSTONE then
             lines[#lines + 1] = "Can't be sold. Click to destroy it."
         end
     end
@@ -795,6 +807,22 @@ function BagWindow:Use(button)
         return
     end
 
+    local function destroy()
+        PBC:Confirm("Destroy " .. link(entry) .. countText(entry) .. " from " .. bot .. "?\n\nIt can't be sold, and this can't be undone.",
+            "Destroy",
+            function()
+                Bridge:DestroyItem(bot, entry, function(ok, reason)
+                    if ok then
+                        entry.done = true
+                        showItem(button, entry)
+                        self:ReloadSoon()
+                    else
+                        PBC:Print(bot .. " " .. reasonText(reason) .. ".")
+                    end
+                end)
+            end)
+    end
+
     local function result(ok, reason)
         if ok then
             entry.done = true
@@ -802,6 +830,8 @@ function BagWindow:Use(button)
             if self.mode == "sell" then
                 self:ReloadSoon()
             end
+        elseif self.mode == "sell" and UNSELLABLE[reason] then
+            destroy()
         else
             PBC:Print(bot .. " " .. reasonText(reason) .. ".")
         end
@@ -816,13 +846,9 @@ function BagWindow:Use(button)
         return
     end
 
-    -- Quest items without a price can only be destroyed.
-    if entry.group == "quest" and (entry.sellPrice or 0) <= 0 then
-        PBC:Confirm("Destroy " .. link(entry) .. countText(entry) .. " from " .. bot .. "?\n\nIt can't be sold, and this can't be undone.",
-            "Destroy",
-            function()
-                Bridge:DestroyItem(bot, entry, result)
-            end)
+    -- Items without a price can only be destroyed.
+    if entry.name and entry.sellPrice <= 0 and entry.itemId ~= HEARTHSTONE then
+        destroy()
         return
     end
 
