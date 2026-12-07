@@ -12,7 +12,7 @@
 --   Sell shown     sells what the tab and search show, protected items aside
 --   Suggested      what the bot most likely doesn't need: grey items,
 --                  consumables 10 or more levels below it (not weapon
---                  stones and oils, which bots use) and (an option)
+--                  stones, oils or poisons, which bots use) and (an option)
 --                  trade goods. Clean up sells them all.
 --   Quest          Destroy shown destroys quest items, which often can't be sold
 -- Protected, so never suggested or done in bulk: rare or better, soulbound
@@ -96,9 +96,23 @@ local function classOf(itemType)
     return classIds[itemType]
 end
 
--- Sharpening stones, weightstones and oils: bots use these, so they're
--- never suggested. (The subclass name as the English client shows it.)
+-- Sharpening stones, weightstones, oils and poisons: bots use these, so
+-- they're never suggested. The client doesn't file them all under one
+-- subclass, so their (English) names are checked too.
 local ENHANCEMENT = "Item Enhancement"
+local ENHANCEMENT_NAMES = { "Sharpening Stone$", "Weightstone$", " Oil$", "Poison" }
+
+local function isEnhancement(name, itemSubType)
+    if itemSubType == ENHANCEMENT then
+        return true
+    end
+    for _, pattern in ipairs(ENHANCEMENT_NAMES) do
+        if string.find(name, pattern) then
+            return true
+        end
+    end
+    return false
+end
 
 local CLASS_GROUP = { [1] = "gear", [2] = "gear", [4] = "consume", [6] = "trade", [10] = "trade", [12] = "quest" }
 
@@ -114,7 +128,7 @@ local function describe(entry)
     entry.name, entry.link, entry.quality = name, itemLink, quality or 1
     entry.level = (minLevel and minLevel > 0) and minLevel or (itemLevel or 0)
     entry.sellPrice = sellPrice or 0
-    entry.enhancement = itemSubType == ENHANCEMENT
+    entry.enhancement = isEnhancement(name, itemSubType)
     if entry.quality == 0 then
         entry.group = "junk"
     else
