@@ -165,7 +165,7 @@ In the Sell window:
 - Protected items are never suggested or sold in bulk: rare and better, soulbound gear, the Hearthstone,
   and your **keep list**. Alt-click an item to put it on the keep list, or take it off; kept items show a lock.
 
-Bulk selling and destroying is paced (the bridge allows 8 a second or two) and ends with one line in chat.
+Bulk selling and destroying is paced (the bridge allows 8 every 2 seconds) and ends with one line in chat.
 The bar's Sell button is unchanged: clean-up only ever happens from this window.
 
 ### Saving bots
