@@ -1,10 +1,10 @@
-# Playerbot Control 1.2.6
+# Playerbot Control 1.3.2
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.2.6-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.3.2-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -150,6 +150,24 @@ bags; click an item to sell or trade that stack. **Refresh** reads the bags agai
 - **Trade** needs the bot within trading range. The window closes with the trade; accept the trade
   yourself when you're done.
 
+Tabs split the bags into **All**, **Gear**, **Consumables**, **Trade goods**, **Quest**, **Junk** (grey items)
+and **Other**, each with a count; All groups the items under headings. The search box filters by name. Items
+are sorted by quality, then name, and each window remembers the tab you used last.
+
+In the Sell window:
+
+- **Sell shown** sells everything the tab and search show, after asking (with the total).
+- **Suggested** lists what the bot most likely doesn't need: grey items, consumables 10 or more levels below
+  it (not sharpening stones, weightstones, oils or poisons, which bots use), and trade goods (switch those off under Behaviour in the options, to trade them to yourself instead).
+  **Clean up** sells them all, after showing the list.
+- **Quest**: **Destroy shown** destroys quest items, after showing the list. Many can't be sold.
+- Clicking any single item that can't be sold offers to destroy it instead, in every tab.
+- Protected items are never suggested or sold in bulk: rare and better, soulbound gear, the Hearthstone,
+  and your **keep list**. Alt-click an item to put it on the keep list, or take it off; kept items show a lock.
+
+Bulk selling and destroying is paced (the bridge allows 8 every 2 seconds) and ends with one line in chat.
+The bar's Sell button is unchanged: clean-up only ever happens from this window.
+
 ### Saving bots
 
 Playerbots keeps a bot's settings (strategies, shooting range and the like) in memory and only writes them
@@ -256,7 +274,8 @@ Server settings some buttons depend on, all in `playerbots.conf`:
 | 1.0.1 | Reset raid lockouts recognises a server that lets players use dot commands but not `.instance unbind`, and falls back to mod-levelsync at once. |
 | 1.0.2 | Quick group checks every invite: it frees a bot stuck in another group (game masters), names it otherwise, and only lists bots it actually invited. |
 | 1.1.x | Careful pull and Pull, with key bindings. |
-| **1.2.x** (now) | Faster Careful pull and a chosen puller; Trade and a bag window to sell single items, with buyback; module checks remembered per realm; Logout of every bot; Autogear on Maintenance, Revive on Release; Reset dungeons removed (Reset raid lockouts covers it); bots saved before logging out and after a park or AI reset (1.2.3); you as the puller (1.2.4); Passive never saved, and Trade checks for it (1.2.5); unanswered trades cancelled (1.2.6). |
+| 1.2.x | Faster Careful pull and a chosen puller; Trade and a bag window to sell single items, with buyback; module checks remembered per realm; Logout of every bot; Autogear on Maintenance, Revive on Release; Reset dungeons removed (Reset raid lockouts covers it); bots saved before logging out and after a park or AI reset (1.2.3); you as the puller (1.2.4); Passive never saved, and Trade checks for it (1.2.5); unanswered trades cancelled (1.2.6). |
+| **1.3.x** (now) | Bag window with tabs, search, Sell shown, a Suggested tab with Clean up, Destroy for quest items and a keep list. |
 
 ## Things to know
 

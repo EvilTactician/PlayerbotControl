@@ -367,6 +367,12 @@ function Bridge:SellItem(bot, item, callback)
     end, callback)
 end
 
+function Bridge:DestroyItem(bot, item, callback)
+    run(function(token)
+        return "ITEM_DESTROY~" .. bot .. "~" .. token .. "~" .. item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
+    end, callback)
+end
+
 function Bridge:TradeItem(bot, item, callback)
     run(function(token)
         return "ITEM_TRADE~" .. bot .. "~" .. token .. "~" .. item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
@@ -562,7 +568,8 @@ function Bridge:OnAddonMessage(prefix, message, channel, sender)
         -- scope ~ target ~ token ~ action ~ item ~ OK/ERR ~ reason ~ matched ~ changed
         local fields = split(payload, "~")
         resolve(fields[3], fields[6] == "OK", decode(fields[7] or "FAILED"))
-    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_TRADE" or opcode == "BUYBACK_RESULT" then
+    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_TRADE" or opcode == "INVENTORY_ITEM_DESTROY"
+        or opcode == "BUYBACK_RESULT" then
         -- bot ~ token ~ OK/ERR ~ reason ~ ...
         local fields = split(payload, "~")
         resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"))

@@ -23,6 +23,9 @@ local defaults = {
     knownModules = {},  -- [realm] = { [module] = true } found by the module check
     hidden = {},        -- [action id] = true for buttons switched off
     separateAutogear = false, -- Autogear as its own button, not Shift-click on Maintenance
+    suggestTradeGoods = true, -- the bag window's Suggested tab includes trade goods
+    keep = {},          -- [itemId] = true: never suggested or sold in bulk
+    bagTab = { sell = "all", trade = "all" }, -- last tab used in each bag window
     minimap = { show = true, angle = 200 },
 }
 
