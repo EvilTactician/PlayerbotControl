@@ -38,11 +38,10 @@ Open the options with `/pbc`, or right-click the minimap button or the grip on t
 <td align="center" valign="bottom"><img src="Screenshots/Bar.png" alt="The bar with every group closed"><br><sub>The bar, groups closed. Follow / Stay and Passive / Active sit on the bar itself.</sub></td>
 <td align="center" valign="bottom"><img src="Screenshots/BarFlee.png" alt="Movement and Combat opened, bots fleeing"><br><sub>Movement and Combat opened with a right-click, bots fleeing (red).</sub></td>
 <td align="center" valign="bottom"><img src="Screenshots/BarOpen.png" alt="Every group opened"><br><sub>Every group open.</sub></td>
-</tr><tr>  
-<td align="center" valign="bottom"><img width="667" height="809" alt="image" src="https://github.com/user-attachments/assets/fa3f6539-c705-4a79-90ec-99ba5e31ef7f" /><br><sub>New sale and trade window with categories and filters.</sub></td>
-
 </tr>
 </table>
+
+<p align="center"><img src="https://github.com/user-attachments/assets/fa3f6539-c705-4a79-90ec-99ba5e31ef7f" alt="A bot's Sell window with tabs, search and its bags grouped by kind of item" width="400"><br><sub>The Sell and Trade window, with tabs, search and the bags grouped by kind of item.</sub></p>
 
 <p align="center"><img src="Screenshots/OptionsAltbots.png" alt="The Altbots options page" width="640"><br><sub>The Altbots page, with your altbots and two Quick group lists.</sub></p>
 
