@@ -38,6 +38,8 @@ Open the options with `/pbc`, or right-click the minimap button or the grip on t
 <td align="center" valign="bottom"><img src="Screenshots/Bar.png" alt="The bar with every group closed"><br><sub>The bar, groups closed. Follow / Stay and Passive / Active sit on the bar itself.</sub></td>
 <td align="center" valign="bottom"><img src="Screenshots/BarFlee.png" alt="Movement and Combat opened, bots fleeing"><br><sub>Movement and Combat opened with a right-click, bots fleeing (red).</sub></td>
 <td align="center" valign="bottom"><img src="Screenshots/BarOpen.png" alt="Every group opened"><br><sub>Every group open.</sub></td>
+<td align="center" valign="bottom"><img width="667" height="809" alt="image" src="https://github.com/user-attachments/assets/fa3f6539-c705-4a79-90ec-99ba5e31ef7f" /><br><sub>New sale and trade window with categories and filters.</sub></td>
+
 </tr>
 </table>
 
