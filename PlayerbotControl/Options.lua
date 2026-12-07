@@ -131,8 +131,14 @@ function Options:Create()
         function(value) PBC.db.confirm = value end)
     confirm:SetPoint("TOPLEFT", skull, "BOTTOMLEFT", 0, -4)
 
+    local tradeGoods = addCheck(panel, "Suggest selling trade goods",
+        "The Suggested tab of a bot's Sell window includes its trade goods. Off: trade them to yourself from the Trade window instead.",
+        function() return PBC.db.suggestTradeGoods end,
+        function(value) PBC.db.suggestTradeGoods = value end)
+    tradeGoods:SetPoint("TOPLEFT", confirm, "BOTTOMLEFT", 0, -4)
+
     local more = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    more:SetPoint("TOPLEFT", confirm, "BOTTOMLEFT", 0, -16)
+    more:SetPoint("TOPLEFT", tradeGoods, "BOTTOMLEFT", 0, -16)
     more:SetWidth(560)
     more:SetJustifyH("LEFT")
     more:SetText("Switching buttons on and off, and your altbot names, are on the Buttons and Altbots pages under this one.")
