@@ -302,11 +302,16 @@ Server settings some buttons depend on, all in `playerbots.conf`:
   have by default. Playerbots only lets tanks use it, so a bot puller must have a tank strategy; anyone
   else can pull by making themselves the puller. Bots set to Passive won't pull, so set them Active first. The first pull asks the bridge for each member's strategy
   list to find the tanks, the same way Playerbots does; later pulls go out at once.
-- **A puller with a bow or gun walks into melee instead of shooting?** Its shooting range is Playerbots'
-  default of 5 yards (whisper it `range ?` to check). Whisper it `range shoot 30`, then `co +pull`.
-  Playerbots doesn't save a range by itself; the `co +pull` (a strategy the tank already has) makes it
-  save the bot's settings, so the range survives logging out. After that the addon keeps it saved (see
-  [Saving bots](#saving-bots)); after a reset done some other way, whisper `co +pull` again.
+- **A puller with a bow, gun or crossbow needs fitting ammo.** Without it, Playerbots refuses the pull
+  ("Can't perform pull action 'shoot'"), and a Careful pull holds the group until it's released after
+  20 seconds. Thrown weapons and wands need none.
+- **A puller with a bow or gun walks into melee instead of shooting?** That's Playerbots from before
+  10 December 2026 ([#3050](https://github.com/mod-playerbots/mod-playerbots/pull/3050)), which used the
+  bot's shooting range of 5 yards (whisper it `range ?` to check) instead of Shoot's own. Update
+  Playerbots, or whisper the bot `range shoot 30`, then `co +pull`. Playerbots doesn't save a range by
+  itself; the `co +pull` (a strategy the tank already has) makes it save the bot's settings, so the range
+  survives logging out. After that the addon keeps it saved (see [Saving bots](#saving-bots)); after a
+  reset done some other way, whisper `co +pull` again.
 - **CC** relies on Playerbots' default crowd control marker (Moon). If you changed a bot's `rti cc`, mark
   with that one instead.
 - **Raid markers** need leader or assistant in a raid; in a party anyone can set them.
