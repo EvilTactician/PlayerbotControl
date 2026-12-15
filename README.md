@@ -1,10 +1,10 @@
-# Playerbot Control 1.3.2
+# Playerbot Control 1.3.3
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.3.2-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.3.3-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -218,9 +218,9 @@ On your client:
   the two can run side by side: they share the bridge and ignore each other's messages.
 
 Optional, on the realm. Without them their buttons stay hidden. The addon checks for them after logging in and when
-you join a group, and remembers what it found for each realm, so the buttons show at once next time. If a
-command is turned down, the button is hidden again until a check finds the module. A button you switched
-off isn't checked.
+you join a group, and remembers what it found for each realm, so the buttons show at once next time and a
+module already found isn't checked again. If a command is turned down (say the module was removed), the
+button is hidden again until a check finds the module. A button you switched off isn't checked.
 
 - **[mod-levelsync](https://github.com/Lichborne-AC/mod-levelsync)**: the Level sync button, and Reset
   raid lockouts for players without game master rights (needs `LevelSync.AllowRaidUnbind = 1`).
