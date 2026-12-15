@@ -246,8 +246,11 @@ events:SetScript("OnEvent", function(self, event, ...)
             PBC:After(2, function()
                 PBC.Bridge:Hello(true)
             end)
+            -- Only modules not found on this realm before: a known one is
+            -- forgotten when the server refuses its command, so a normal login
+            -- sends no checks at all.
             PBC:After(4, function()
-                PBC:ProbeModules()
+                PBC:ProbeModules(true)
             end)
             -- The group isn't known for the first moments after loading.
             PBC:After(5, function()

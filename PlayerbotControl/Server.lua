@@ -26,9 +26,9 @@ end
 -------------------------------------------------------------------------------
 -- Which optional modules does the server have?
 --
--- The client can't see server modules, so after logging in (and on joining a
--- group, for any that haven't answered) each one is sent a harmless command
--- and the answer is read. Everything the server says back to those checks
+-- The client can't see server modules, so after logging in and on joining a
+-- group, each one not found yet is sent a harmless command and the answer is
+-- read. Everything the server says back to those checks
 -- is kept out of the chat window. Each module is handled on its own: its
 -- buttons appear as soon as it answers.
 --
