@@ -793,10 +793,26 @@ add({
 -- "Nothing to sell" comes back as a failure; it isn't one.
 local NOTHING_TO_SELL = { FAILED = true, ITEM_NOT_FOUND = true }
 
+-- Why a newer bridge stopped selling partway.
+local SELL_REASONS = {
+    SALE_UNVERIFIED = "couldn't confirm a sale went through",
+    MONEY_LIMIT = "can't carry any more gold",
+    TRADE_ACTIVE = "is in a trade",
+}
+
 local function sell(action, what)
-    runBatch("sell", "Sell", 0.1, NOTHING_TO_SELL, nil,
+    runBatch("sell", "Sell", 0.1, NOTHING_TO_SELL, SELL_REASONS,
         function(bot, done)
-            Bridge:Sell(bot, action, done)
+            Bridge:Sell(bot, action, function(ok, reason, number)
+                -- Stopped partway: count what was sold, and say why it stopped.
+                if not ok and (number or 0) > 0 then
+                    PBC:Print("Sell: " .. bot .. " sold " .. plural(number, what) .. ", then stopped: "
+                        .. (SELL_REASONS[reason] or ("refused (" .. tostring(reason) .. ")")) .. ".")
+                    done(true, reason, number)
+                    return
+                end
+                done(ok, reason, number)
+            end)
         end,
         function(result)
             if result.bots > 0 then
@@ -811,7 +827,7 @@ add({
     id = "sell",
     group = "upkeep",
     name = "Sell",
-    caps = { "INVENTORY_BULK_SELL_V1" },
+    caps = { { "INVENTORY_BULK_SELL_V1", "INVENTORY_BULK_SELL_V2" } },
     bridge = true,
     Visual = function()
         return ICONS .. "INV_Misc_Coin_02"
@@ -855,7 +871,7 @@ add({
     id = "trade",
     group = "upkeep",
     name = "Trade",
-    caps = { "INVENTORY_EXACT_V1", "ITEM_TRADE_V1" },
+    caps = { "INVENTORY_EXACT_V1", { "ITEM_TRADE_V1", "ITEM_TRADE_V2" } },
     bridge = true,
     Visual = function()
         return ICONS .. "INV_Misc_Bag_10"

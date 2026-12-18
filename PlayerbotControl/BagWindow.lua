@@ -69,6 +69,9 @@ local REASONS = {
     RATE_LIMIT       = "was asked too quickly, try again in a moment",
     TIMEOUT          = "didn't answer",
     NOT_ENOUGH_MONEY = "doesn't have the money to buy it back",
+    TRADE_ACTIVE     = "is in a trade, so it can't sell right now",
+    MONEY_LIMIT      = "can't carry any more gold",
+    SALE_UNVERIFIED  = "couldn't confirm the sale went through. Refresh the bags",
 }
 
 -- Refusals that mean the item can only be destroyed.
@@ -269,8 +272,11 @@ function BagWindow:Create()
     frame:SetWidth(COLUMNS * (SIZE + GAP) + 28)
     frame:SetHeight(200)
     frame:SetPoint("CENTER", UIParent, "CENTER", 250, 0)
-    -- Below DIALOG, so confirmation pop-ups always show on top of it.
+    -- Below DIALOG, so confirmation pop-ups always show on top of it. Bag
+    -- addons often share HIGH; top-level lifts the whole window (items too)
+    -- above them when it opens or is clicked, instead of interleaving.
     frame:SetFrameStrata("HIGH")
+    frame:SetToplevel(true)
     frame:SetBackdrop({
         bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
@@ -502,6 +508,7 @@ function BagWindow:Show(mode, target, label, level)
         self:SetStatus("Click an item and " .. target .. " sells it to the vendor it's standing next to. Alt-click: keep list.")
     end
     self.frame:Show()
+    self.frame:Raise()
     self:Layout()
     self:Load()
 end

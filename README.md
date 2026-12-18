@@ -1,10 +1,10 @@
-# Playerbot Control 1.3.3
+# Playerbot Control 1.3.5
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.3.3-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.3.5-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -210,7 +210,8 @@ On the realm:
   needs.
 - **[mod-multibot-bridge](https://github.com/Wishmaster117/mod-multibot-bridge)** by Wishmaster117,
   unmodified. Every button except CC needs it. A button the server's version of the bridge doesn't support
-  is left off the bar.
+  is left off the bar. Selling and trading work with the bridge from before and after its December 2026
+  change (bridge PR #65), which checks each sale and the exact stack being sold or traded.
 
 On your client:
 
