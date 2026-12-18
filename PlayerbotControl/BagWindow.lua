@@ -272,8 +272,11 @@ function BagWindow:Create()
     frame:SetWidth(COLUMNS * (SIZE + GAP) + 28)
     frame:SetHeight(200)
     frame:SetPoint("CENTER", UIParent, "CENTER", 250, 0)
-    -- Below DIALOG, so confirmation pop-ups always show on top of it.
+    -- Below DIALOG, so confirmation pop-ups always show on top of it. Bag
+    -- addons often share HIGH; top-level lifts the whole window (items too)
+    -- above them when it opens or is clicked, instead of interleaving.
     frame:SetFrameStrata("HIGH")
+    frame:SetToplevel(true)
     frame:SetBackdrop({
         bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
@@ -505,6 +508,7 @@ function BagWindow:Show(mode, target, label, level)
         self:SetStatus("Click an item and " .. target .. " sells it to the vendor it's standing next to. Alt-click: keep list.")
     end
     self.frame:Show()
+    self.frame:Raise()
     self:Layout()
     self:Load()
 end
