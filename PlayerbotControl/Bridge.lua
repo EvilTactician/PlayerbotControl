@@ -235,8 +235,11 @@ end
 
 -- One bot sells to a vendor it is standing next to.
 --   action: "SELL_GREY" or "SELL_VENDOR". The number is how many it sold.
+--   A newer bridge (INVENTORY_BULK_SELL_V2) checks every sale and may stop
+--   partway: then ok is false, with the reason, and the number it did sell.
 function Bridge:Sell(bot, action, callback)
-    run(function(token) return "ITEM_ACTION~" .. bot .. "~" .. token .. "~" .. action .. "~0~0" end, callback)
+    local version = self:Supports("INVENTORY_BULK_SELL_V2") and "~V2" or ""
+    run(function(token) return "ITEM_ACTION~" .. bot .. "~" .. token .. "~" .. action .. "~0~0" .. version end, callback)
 end
 
 -- One bot: new gear from the server's item pool, with the server's own
@@ -322,7 +325,9 @@ function Bridge:Logout(guid, callback)
 end
 
 -- A bot's bags, slot by slot. The callback gets a list of
--- { bag, slot, itemId, count, soulbound }, or nil and a reason.
+-- { bag, slot, itemId, count, soulbound, guid }, or nil and a reason. guid is
+-- the item's own number (as text: too big for a Lua number), from a bridge
+-- with INVENTORY_V2; newer bridges need it to sell or trade a single stack.
 function Bridge:Bags(bot, callback)
     if self.status ~= "ready" then
         callback(nil, "NO_BRIDGE")
@@ -330,7 +335,7 @@ function Bridge:Bags(bot, callback)
     end
     local token = nextToken()
     collecting[token] = { kind = "inventory", items = {}, callback = callback }
-    send("GET", "INVENTORY_EXACT~" .. bot .. "~" .. token)
+    send("GET", (self:Supports("INVENTORY_V2") and "INVENTORY_V2~" or "INVENTORY_EXACT~") .. bot .. "~" .. token)
     PBC:After(ACK_TIMEOUT, function()
         local list = collecting[token]
         if list then
@@ -361,9 +366,20 @@ end
 
 -- One stack from a bot's bags: sold to the vendor next to it, or put into the
 -- trade window it has open with you. The callback gets (ok, reason).
+-- A newer bridge (ITEM_SELL_SINGLE_V2, ITEM_TRADE_V2) also wants the item's
+-- own number, so it moves exactly the stack that was listed.
+local function stack(item, versionTwo)
+    local text = item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
+    if versionTwo then
+        text = text .. "~" .. (item.guid or "")
+    end
+    return text
+end
+
 function Bridge:SellItem(bot, item, callback)
+    local versionTwo = self:Supports("ITEM_SELL_SINGLE_V2")
     run(function(token)
-        return "ITEM_SELL~" .. bot .. "~" .. token .. "~" .. item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
+        return "ITEM_SELL~" .. bot .. "~" .. token .. "~" .. stack(item, versionTwo)
     end, callback)
 end
 
@@ -374,8 +390,9 @@ function Bridge:DestroyItem(bot, item, callback)
 end
 
 function Bridge:TradeItem(bot, item, callback)
+    local versionTwo = self:Supports("ITEM_TRADE_V2")
     run(function(token)
-        return "ITEM_TRADE~" .. bot .. "~" .. token .. "~" .. item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
+        return "ITEM_TRADE~" .. bot .. "~" .. token .. "~" .. stack(item, versionTwo)
     end, callback)
 end
 
@@ -574,13 +591,14 @@ function Bridge:OnAddonMessage(prefix, message, channel, sender)
         local fields = split(payload, "~")
         resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"))
     elseif opcode == "INV_ITEM_LOC" then
-        -- bot ~ token ~ bag ~ slot ~ item ~ count ~ soulbound
+        -- bot ~ token ~ bag ~ slot ~ item ~ count ~ soulbound [~ guid ~ class ~ quality ~ key]
         local fields = split(payload, "~")
         local list = collecting[fields[2]]
         if list then
             list.items[#list.items + 1] = {
                 bag = tonumber(fields[3]), slot = tonumber(fields[4]), itemId = tonumber(fields[5]),
                 count = tonumber(fields[6]) or 1, soulbound = fields[7] == "1",
+                guid = (fields[8] and fields[8] ~= "") and fields[8] or nil,
             }
         end
     elseif opcode == "BUYBACK_ITEM" then

@@ -69,6 +69,9 @@ local REASONS = {
     RATE_LIMIT       = "was asked too quickly, try again in a moment",
     TIMEOUT          = "didn't answer",
     NOT_ENOUGH_MONEY = "doesn't have the money to buy it back",
+    TRADE_ACTIVE     = "is in a trade, so it can't sell right now",
+    MONEY_LIMIT      = "can't carry any more gold",
+    SALE_UNVERIFIED  = "couldn't confirm the sale went through. Refresh the bags",
 }
 
 -- Refusals that mean the item can only be destroyed.

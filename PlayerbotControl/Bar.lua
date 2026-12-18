@@ -38,9 +38,23 @@ local function isShown(action)
     if action.module and PBC.modules[action.module] ~= true then
         return false
     end
+    -- Each entry is one capability, or a list of versions of which any will do.
     if action.caps then
         for _, cap in ipairs(action.caps) do
-            if Bridge:Supports(cap) == false then
+            if type(cap) == "table" then
+                local any, known = false, true
+                for _, version in ipairs(cap) do
+                    local supported = Bridge:Supports(version)
+                    if supported then
+                        any = true
+                    elseif supported == nil then
+                        known = false
+                    end
+                end
+                if known and not any then
+                    return false
+                end
+            elseif Bridge:Supports(cap) == false then
                 return false
             end
         end
