@@ -271,7 +271,9 @@ function Bar:Create()
     frame:SetHeight(SIZE)
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
-    frame:SetFrameStrata("MEDIUM")
+    -- LOW, like a HUD element: windows (and addons such as DialogueUI, whose
+    -- window sits low in MEDIUM) cover the bar instead of interleaving with it.
+    frame:SetFrameStrata("LOW")
     self.frame = frame
 
     -- The grip: drag it to move the bar. Hidden while the bar is locked.
