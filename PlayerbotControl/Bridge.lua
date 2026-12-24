@@ -389,20 +389,6 @@ function Bridge:DestroyItem(bot, item, callback)
     end, callback)
 end
 
--- Takes off what the bot wears in an equipment slot (0 = head ... 18 = tabard).
-function Bridge:Unequip(bot, slot, itemId, callback)
-    run(function(token)
-        return "ITEM_UNEQUIP~" .. bot .. "~" .. token .. "~" .. slot .. "~" .. itemId
-    end, callback)
-end
-
--- Puts an item from the bot's bags on, in the slot the game picks for it.
-function Bridge:Equip(bot, item, callback)
-    run(function(token)
-        return "ITEM_EQUIP~" .. bot .. "~" .. token .. "~" .. item.bag .. "~" .. item.slot .. "~" .. item.itemId .. "~" .. item.count
-    end, callback)
-end
-
 -- The callback also gets the trade slot used: 0-5 to hand the item over, 6
 -- for the "will not be traded" slot (soulbound gear, for enchanting).
 function Bridge:TradeItem(bot, item, callback)
@@ -605,8 +591,7 @@ function Bridge:OnAddonMessage(prefix, message, channel, sender)
         -- bot ~ token ~ OK/ERR ~ reason ~ bag ~ slot ~ item ~ count ~ trade slot
         local fields = split(payload, "~")
         resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"), tonumber(fields[9] or ""))
-    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_DESTROY" or opcode == "BUYBACK_RESULT"
-        or opcode == "INVENTORY_ITEM_UNEQUIP" or opcode == "INVENTORY_ITEM_EQUIP" then
+    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_DESTROY" or opcode == "BUYBACK_RESULT" then
         -- bot ~ token ~ OK/ERR ~ reason ~ ...
         local fields = split(payload, "~")
         resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"))

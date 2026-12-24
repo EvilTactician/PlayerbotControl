@@ -15,12 +15,8 @@
 --                  stones, oils or poisons, which bots use) and (an option)
 --                  trade goods. Clean up sells them all.
 --   Quest          Destroy shown destroys quest items, which often can't be sold
--- In the Trade window:
---   soulbound weapons and armour go in the trade's bottom "will not be
---   traded" slot, where you can enchant them; the bot keeps them
---   Worn           the bot's equipped gear: click a piece and the bot takes it
---                  off and puts it in that slot; it puts it back on when the
---                  trade window closes
+-- In the Trade window, soulbound weapons and armour go in the trade's bottom
+-- "will not be traded" slot, where you can enchant them; the bot keeps them.
 -- Protected, so never suggested or done in bulk: rare or better, soulbound
 -- gear, the Hearthstone and your keep list (Alt-click an item).
 -- An item that can't be sold offers to be destroyed when clicked.
@@ -50,15 +46,10 @@ local TABS = {
     { id = "junk",      name = "Junk" },
     { id = "other",     name = "Other" },
     { id = "suggested", name = "Suggested", sellOnly = true },
-    { id = "worn",      name = "Worn",      tradeOnly = true },
 }
 
 -- The trade slot for items that aren't handed over (enchanting, lockboxes).
 local ENCHANT_SLOT = 6
-
--- Equipment slots as the game numbers them for a unit (1-19); the bridge
--- counts from 0. Shown in this order in the Worn tab.
-local WORN_SLOTS = { 1, 2, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 -- Headings in the All tab, in this order.
 local GROUPS = { "gear", "consume", "trade", "quest", "junk", "other" }
 local GROUP_NAMES = {}
@@ -429,7 +420,6 @@ function BagWindow:Create()
         BagWindow.attempt = nil
         if event == "TRADE_CLOSED" then
             BagWindow.enchantSlot = nil
-            BagWindow:PutBackOn()
         end
         if BagWindow.mode ~= "trade" or not frame:IsShown() then
             return
@@ -505,14 +495,12 @@ function BagWindow:Show(mode, target, label, level)
     self.botLevel = (level and level > 0) and level or nil
     self.trading = false
     self.list = {}
-    self.worn = {}
-    self.wornNote = nil
     self.enchantSlot = nil
     self.bulkRunning = nil
     self.title:SetText(target .. ": " .. label)
     self.search:SetText("")
     self.tab = PBC.db.bagTab[mode] or "all"
-    if (mode ~= "sell" and self.tab == "suggested") or (mode ~= "trade" and self.tab == "worn") then
+    if mode ~= "sell" and self.tab == "suggested" then
         self.tab = "all"
     end
     if mode == "trade" then
@@ -569,14 +557,6 @@ end
 function BagWindow:Filter(tab)
     local text = string.lower(self.search and self.search:GetText() or "")
     local shown = {}
-    if tab == "worn" then
-        for _, entry in ipairs(self.worn or {}) do
-            if text == "" or (entry.name and string.find(string.lower(entry.name), text, 1, true)) then
-                shown[#shown + 1] = entry
-            end
-        end
-        return shown -- already in slot order
-    end
     for _, entry in ipairs(self.list or {}) do
         local matches
         if tab == "all" then
@@ -603,7 +583,7 @@ function BagWindow:UpdateTabs()
     local inner = COLUMNS * (SIZE + GAP) - GAP
     local tabWidth = math.floor((inner - 3 * 4) / 4)
     for _, button in ipairs(self.tabs) do
-        if (button.sellOnly and not sell) or (button.tradeOnly and sell) then
+        if button.sellOnly and not sell then
             button:Hide()
         else
             local column = index % 4
@@ -721,11 +701,7 @@ function BagWindow:Layout()
 
     if #shown == 0 then
         local loaded = self.list and #self.list > 0
-        if self.tab == "worn" then
-            self.empty:SetText(self.wornNote or "Nothing here.")
-        else
-            self.empty:SetText(loaded and "Nothing here." or "")
-        end
+        self.empty:SetText(loaded and "Nothing here." or "")
         self.empty:Show()
         y = y + 20
     else
@@ -772,14 +748,6 @@ function BagWindow:Hint(entry)
         if entry.name and entry.sellPrice <= 0 and entry.itemId ~= HEARTHSTONE then
             lines[#lines + 1] = "Can't be sold. Click to destroy it."
         end
-    elseif entry.worn then
-        if entry.done then
-            lines[#lines + 1] = "In the bottom trade slot. " .. self.bot .. " puts it back on when the trade closes."
-        elseif entry.enchantable then
-            lines[#lines + 1] = "Click: " .. self.bot .. " takes it off and puts it in the bottom trade slot, so you can enchant it. It stays with " .. self.bot .. " and goes back on when the trade closes."
-        else
-            lines[#lines + 1] = "Only weapons and armour can go in the trade for enchanting."
-        end
     elseif entry.soulbound and isEnchantable(entry) then
         lines[#lines + 1] = "Soulbound: goes in the bottom trade slot so you can enchant it. It stays with " .. self.bot .. "."
     end
@@ -809,9 +777,6 @@ function BagWindow:Load()
         end
         self:Describe(bot, 0)
     end)
-    if self.mode == "trade" then
-        self:LoadWorn()
-    end
     if self.mode == "sell" then
         self:LoadBuyback()
     end
@@ -916,10 +881,6 @@ function BagWindow:Use(button)
             PBC:Print("Trade: the trade window with " .. bot .. " isn't open yet.")
             return
         end
-        if entry.worn then
-            self:LendWorn(button, entry)
-            return
-        end
         local forEnchanting = entry.soulbound and isEnchantable(entry)
         if forEnchanting and self.enchantSlot then
             PBC:Print("Trade: the bottom slot for enchanting already holds " .. self.enchantSlot .. ". Finish or cancel this trade first.")
@@ -968,159 +929,6 @@ function BagWindow:BuyBack(entry)
         if self.bot == bot then
             self:Load()
         end
-    end)
-end
-
--------------------------------------------------------------------------------
--- Worn gear (Trade window)
--------------------------------------------------------------------------------
-
-local function unitFor(name)
-    if UnitInRaid("player") then
-        for i = 1, GetNumRaidMembers() do
-            if UnitName("raid" .. i) == name then
-                return "raid" .. i
-            end
-        end
-    else
-        for i = 1, GetNumPartyMembers() do
-            if UnitName("party" .. i) == name then
-                return "party" .. i
-            end
-        end
-    end
-end
-
--- What the bot wears, read by inspecting it (the bridge has no full list).
-function BagWindow:LoadWorn()
-    local bot = self.bot
-    local unit = bot and unitFor(bot)
-    if not unit or not CanInspect(unit) then
-        self.worn = {}
-        self.wornNote = "Can't see what " .. tostring(bot) .. " is wearing. Stand closer and Refresh."
-        return
-    end
-    NotifyInspect(unit)
-    local function read()
-        if self.bot ~= bot or UnitName(unit) ~= bot then
-            return
-        end
-        local worn = {}
-        for _, invSlot in ipairs(WORN_SLOTS) do
-            local itemLink = GetInventoryItemLink(unit, invSlot)
-            local itemId = itemLink and tonumber(string.match(itemLink, "item:(%d+)"))
-            if itemId then
-                local entry = { worn = true, invSlot = invSlot, itemId = itemId, count = 1, link = itemLink }
-                local name, _, quality = GetItemInfo(itemLink)
-                entry.name, entry.quality = name, quality
-                entry.enchantable = isEnchantable(entry)
-                entry.done = self.lent and self.lent.bot == bot and self.lent.itemId == itemId
-                    and self.lent.invSlot == invSlot or nil
-                worn[#worn + 1] = entry
-            end
-        end
-        self.worn = worn
-        self.wornNote = (#worn == 0) and ("Can't see what " .. bot .. " is wearing. Stand closer and Refresh.") or nil
-        self:Layout()
-    end
-    -- The inspect answer usually arrives within a moment.
-    PBC:After(0.6, read)
-    PBC:After(1.5, read)
-end
-
--- Finds an item in the bot's bags: by its own number when the bridge gives
--- one, else the first stack of that item that wasn't there before.
-local function findInBags(items, itemId, guid, before)
-    for _, item in ipairs(items or {}) do
-        if item.itemId == itemId then
-            if guid and item.guid == guid then
-                return item
-            end
-            if not guid and not (before and before[item.bag .. ":" .. item.slot]) then
-                return item
-            end
-        end
-    end
-end
-
--- Click on worn gear: off, into the bottom trade slot; back on when the
--- trade window closes (PutBackOn).
-function BagWindow:LendWorn(button, entry)
-    local bot = self.bot
-    if entry.done then
-        return
-    end
-    if not entry.enchantable then
-        PBC:Print("Trade: only weapons and armour can go in the trade for enchanting.")
-        return
-    end
-    if self.enchantSlot or self.lent then
-        PBC:Print("Trade: the bottom slot for enchanting already holds " .. (self.enchantSlot or link(self.lent)) .. ". Finish or cancel this trade first.")
-        return
-    end
-
-    -- Where things are now, to spot the item once it lands in the bags.
-    local before = {}
-    for _, item in ipairs(self.list or {}) do
-        before[item.bag .. ":" .. item.slot] = true
-    end
-    self.lent = { bot = bot, invSlot = entry.invSlot, itemId = entry.itemId, link = entry.link }
-    entry.done = true
-    showItem(button, entry)
-
-    Bridge:Unequip(bot, entry.invSlot - 1, entry.itemId, function(ok, reason)
-        if not ok then
-            self.lent = nil
-            entry.done = nil
-            self:Layout()
-            PBC:Print("Trade: " .. bot .. " couldn't take off " .. link(entry) .. ": "
-                .. (reason == "NO_STORAGE" and "its bags are full" or reasonText(reason)) .. ".")
-            return
-        end
-        Bridge:Bags(bot, function(items)
-            local item = items and findInBags(items, entry.itemId, nil, before)
-            if not item then
-                PBC:Print("Trade: couldn't find " .. link(entry) .. " in " .. bot .. "'s bags. It will be put back on when the trade closes.")
-                return
-            end
-            self.lent.guid = item.guid
-            self.list = items
-            Bridge:TradeItem(bot, item, function(traded, why, tradeSlot)
-                if traded and tradeSlot == ENCHANT_SLOT then
-                    self.enchantSlot = link(entry)
-                    PBC:Print("Trade: " .. link(entry) .. " is in the bottom slot, so you can enchant it. " .. bot .. " puts it back on when the trade closes.")
-                else
-                    PBC:Print("Trade: " .. bot .. " couldn't put " .. link(entry) .. " in the trade: " .. reasonText(why) .. ". Putting it back on.")
-                    self:PutBackOn()
-                end
-            end)
-        end)
-    end)
-end
-
--- Puts lent gear back on. Runs when the trade window closes, accepted or
--- not, and also if the item couldn't go in the trade.
-function BagWindow:PutBackOn()
-    local lent = self.lent
-    if not lent then
-        return
-    end
-    self.lent = nil
-    Bridge:Bags(lent.bot, function(items)
-        local item = items and findInBags(items, lent.itemId, lent.guid)
-        if not item and not lent.guid then
-            item = items and findInBags(items, lent.itemId, nil, nil)
-        end
-        if not item then
-            PBC:Print("Trade: couldn't find " .. (lent.link or "the item") .. " in " .. lent.bot .. "'s bags to put it back on.")
-            return
-        end
-        Bridge:Equip(lent.bot, item, function(ok, reason)
-            if not ok then
-                PBC:Print("Trade: " .. lent.bot .. " couldn't put " .. (lent.link or "the item") .. " back on: "
-                    .. reasonText(reason) .. ". Maintenance or Autogear will sort it out.")
-            end
-        end)
     end)
 end
 
