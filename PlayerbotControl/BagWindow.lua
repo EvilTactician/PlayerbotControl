@@ -15,6 +15,8 @@
 --                  stones, oils or poisons, which bots use) and (an option)
 --                  trade goods. Clean up sells them all.
 --   Quest          Destroy shown destroys quest items, which often can't be sold
+-- In the Trade window, soulbound weapons and armour go in the trade's bottom
+-- "will not be traded" slot, where you can enchant them; the bot keeps them.
 -- Protected, so never suggested or done in bulk: rare or better, soulbound
 -- gear, the Hearthstone and your keep list (Alt-click an item).
 -- An item that can't be sold offers to be destroyed when clicked.
@@ -45,6 +47,9 @@ local TABS = {
     { id = "other",     name = "Other" },
     { id = "suggested", name = "Suggested", sellOnly = true },
 }
+
+-- The trade slot for items that aren't handed over (enchanting, lockboxes).
+local ENCHANT_SLOT = 6
 -- Headings in the All tab, in this order.
 local GROUPS = { "gear", "consume", "trade", "quest", "junk", "other" }
 local GROUP_NAMES = {}
@@ -138,6 +143,13 @@ local function describe(entry)
         entry.group = CLASS_GROUP[classOf(itemType) or 0] or "other"
     end
     return true
+end
+
+-- Weapons and armour: what can go in the trade's bottom slot for enchanting.
+local function isEnchantable(entry)
+    local _, _, _, _, _, itemType = GetItemInfo(entry.itemId)
+    local class = itemType and classOf(itemType)
+    return class == 1 or class == 2
 end
 
 local function isProtected(entry)
@@ -406,6 +418,9 @@ function BagWindow:Create()
     events:SetScript("OnEvent", function(_, event)
         -- Any trade window opening or closing ends the wait for an answer.
         BagWindow.attempt = nil
+        if event == "TRADE_CLOSED" then
+            BagWindow.enchantSlot = nil
+        end
         if BagWindow.mode ~= "trade" or not frame:IsShown() then
             return
         end
@@ -480,6 +495,7 @@ function BagWindow:Show(mode, target, label, level)
     self.botLevel = (level and level > 0) and level or nil
     self.trading = false
     self.list = {}
+    self.enchantSlot = nil
     self.bulkRunning = nil
     self.title:SetText(target .. ": " .. label)
     self.search:SetText("")
@@ -732,6 +748,8 @@ function BagWindow:Hint(entry)
         if entry.name and entry.sellPrice <= 0 and entry.itemId ~= HEARTHSTONE then
             lines[#lines + 1] = "Can't be sold. Click to destroy it."
         end
+    elseif entry.soulbound and isEnchantable(entry) then
+        lines[#lines + 1] = "Soulbound: goes in the bottom trade slot so you can enchant it. It stays with " .. self.bot .. "."
     end
     return table.concat(lines, "\n")
 end
@@ -863,7 +881,20 @@ function BagWindow:Use(button)
             PBC:Print("Trade: the trade window with " .. bot .. " isn't open yet.")
             return
         end
-        Bridge:TradeItem(bot, entry, result)
+        local forEnchanting = entry.soulbound and isEnchantable(entry)
+        if forEnchanting and self.enchantSlot then
+            PBC:Print("Trade: the bottom slot for enchanting already holds " .. self.enchantSlot .. ". Finish or cancel this trade first.")
+            return
+        end
+        Bridge:TradeItem(bot, entry, function(ok, reason, tradeSlot)
+            if ok and tradeSlot == ENCHANT_SLOT then
+                -- Not handed over: the bot keeps it, so it isn't greyed out.
+                self.enchantSlot = link(entry)
+                PBC:Print("Trade: " .. link(entry) .. " is in the bottom slot, so you can enchant it. It stays with " .. bot .. ".")
+                return
+            end
+            result(ok, reason)
+        end)
         return
     end
 

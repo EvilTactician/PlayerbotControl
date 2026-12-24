@@ -389,6 +389,8 @@ function Bridge:DestroyItem(bot, item, callback)
     end, callback)
 end
 
+-- The callback also gets the trade slot used: 0-5 to hand the item over, 6
+-- for the "will not be traded" slot (soulbound gear, for enchanting).
 function Bridge:TradeItem(bot, item, callback)
     local versionTwo = self:Supports("ITEM_TRADE_V2")
     run(function(token)
@@ -585,8 +587,11 @@ function Bridge:OnAddonMessage(prefix, message, channel, sender)
         -- scope ~ target ~ token ~ action ~ item ~ OK/ERR ~ reason ~ matched ~ changed
         local fields = split(payload, "~")
         resolve(fields[3], fields[6] == "OK", decode(fields[7] or "FAILED"))
-    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_TRADE" or opcode == "INVENTORY_ITEM_DESTROY"
-        or opcode == "BUYBACK_RESULT" then
+    elseif opcode == "INVENTORY_ITEM_TRADE" then
+        -- bot ~ token ~ OK/ERR ~ reason ~ bag ~ slot ~ item ~ count ~ trade slot
+        local fields = split(payload, "~")
+        resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"), tonumber(fields[9] or ""))
+    elseif opcode == "INVENTORY_ITEM_SELL" or opcode == "INVENTORY_ITEM_DESTROY" or opcode == "BUYBACK_RESULT" then
         -- bot ~ token ~ OK/ERR ~ reason ~ ...
         local fields = split(payload, "~")
         resolve(fields[2], fields[3] == "OK", decode(fields[4] or "FAILED"))
