@@ -79,9 +79,9 @@ local REASONS = {
     SALE_UNVERIFIED  = "couldn't confirm the sale went through. Refresh the bags",
 }
 
--- Refusals that mean the item can only be destroyed. QUEST_ITEM only counts
--- for an item without a sell price: one with a price is being kept because
--- one of the bot's active quests still needs it.
+-- Refusals that mean the item can only be destroyed. QUEST_ITEM on an item
+-- that isn't a quest item (cloth, meat, hides) means one of the bot's active
+-- quests still needs it, so that one is kept instead.
 local UNSELLABLE = { QUEST_ITEM = true, NO_SELL_PRICE = true }
 
 local function reasonText(reason)
@@ -871,7 +871,7 @@ function BagWindow:Use(button)
             if self.mode == "sell" then
                 self:ReloadSoon()
             end
-        elseif self.mode == "sell" and reason == "QUEST_ITEM" and (entry.sellPrice or 0) > 0 then
+        elseif self.mode == "sell" and reason == "QUEST_ITEM" and entry.group and entry.group ~= "quest" then
             PBC:Print(bot .. " needs " .. link(entry) .. " for one of its quests, so it keeps it.")
         elseif self.mode == "sell" and UNSELLABLE[reason] then
             destroy()
