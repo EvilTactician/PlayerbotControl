@@ -33,6 +33,19 @@ local function addHeading(parent, text)
     return heading
 end
 
+-- The stock Interface window gives a page 413x428, and some addons enlarge it.
+-- Sizes a page's contents for the stock width, then for the width it really gets.
+local PAGE_WIDTH, MARGIN = 413, 16
+
+local function fitWidth(page, apply)
+    apply(PAGE_WIDTH - 2 * MARGIN)
+    page:SetScript("OnSizeChanged", function(_, width)
+        if width and width > 2 * MARGIN then
+            apply(width - 2 * MARGIN)
+        end
+    end)
+end
+
 function Options:Create()
     if self.panel then
         return
@@ -139,7 +152,9 @@ function Options:Create()
 
     local more = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     more:SetPoint("TOPLEFT", tradeGoods, "BOTTOMLEFT", 0, -16)
-    more:SetWidth(560)
+    fitWidth(panel, function(width)
+        more:SetWidth(width)
+    end)
     more:SetJustifyH("LEFT")
     more:SetText("Switching buttons on and off, and your altbot names, are on the Buttons and Altbots pages under this one.")
 
@@ -154,7 +169,7 @@ function Options:Create()
 end
 
 -- A page listed under the main one in Interface > AddOns.
-local function subPanel(name, heading, intro, introHeight)
+local function subPanel(name, heading, intro)
     local sub = CreateFrame("Frame", nil, UIParent)
     sub.name = name
     sub.parent = PBC.title
@@ -166,11 +181,10 @@ local function subPanel(name, heading, intro, introHeight)
 
     local text = sub:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
-    text:SetWidth(560)
-    text:SetHeight(introHeight or 14)
     text:SetJustifyH("LEFT")
     text:SetJustifyV("TOP")
     text:SetText(intro)
+    text:SetWidth(PAGE_WIDTH - 2 * MARGIN)
     sub.intro = text
 
     sub:SetScript("OnShow", function()
@@ -188,22 +202,22 @@ function Options:CreateButtonsPanel()
         "Untick a button to take it off the bar. A group with no buttons left disappears.")
     self.buttonsPanel = sub
 
-    -- Three groups to a row. Each row starts below the longest group above.
-    local COLUMNS, WIDTH = 3, 190
-    local rowTop, rowColumn, rowOffset = sub.intro, 0, -16
-    local tallest, tallestColumn, tallestCount = nil, 0, -1
-    for index, group in ipairs(PBC.groups) do
-        local column = (index - 1) % COLUMNS
-        if column == 0 and index > 1 then
-            rowTop, rowColumn, rowOffset = tallest, tallestColumn, -16
-            tallest, tallestCount = nil, -1
+    fitWidth(sub, function(width)
+        sub.intro:SetWidth(width)
+    end)
+
+    -- Two columns of groups; Upkeep starts the second one.
+    local COLUMN, SECOND = 190, "upkeep"
+    local previous, x, y = sub.intro, 0, -14
+    for _, group in ipairs(PBC.groups) do
+        if group.id == SECOND then
+            previous, x, y = sub.intro, COLUMN, -14
         end
 
-        local groupLabel = sub:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        groupLabel:SetPoint("TOPLEFT", rowTop, "BOTTOMLEFT", (column - rowColumn) * WIDTH, rowOffset)
-        groupLabel:SetText(group.name)
+        local groupLabel = addHeading(sub, group.name)
+        groupLabel:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", x, y)
+        previous, x, y = groupLabel, 0, 0
 
-        local previous, count = groupLabel, 0
         for _, action in ipairs(PBC.actions) do
             if action.group == group.id then
                 local id, setting = action.id, action.setting
@@ -217,15 +231,11 @@ function Options:CreateButtonsPanel()
                         function() return not PBC.db.hidden[id] end,
                         function(value) PBC.db.hidden[id] = (not value) or nil end)
                 end
-                check:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -4)
-                previous = check
-                count = count + 1
+                check:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, y)
+                previous, y = check, 2
             end
         end
-
-        if count > tallestCount then
-            tallest, tallestColumn, tallestCount = previous, column, count
-        end
+        y = -12
     end
 
     InterfaceOptions_AddCategory(sub)
@@ -250,27 +260,21 @@ end
 
 local nameBoxes = {}
 
--- A heading, a short note under it, and the box. x and y place the heading
--- relative to the bottom-left of anchor.
-local BOX_WIDTH = 220
-
-local function addNameBox(parent, anchor, x, y, label, tip, listKey)
+-- A heading, a short note under it, and the box, with the heading below anchor.
+-- The caller sizes the box; the note and the typing area follow its width.
+local function addNameBox(parent, anchor, y, label, tip, listKey)
     local heading = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    heading:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", x, y)
+    heading:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y)
     heading:SetText(label)
 
     local note = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     note:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
-    note:SetWidth(BOX_WIDTH)
-    note:SetHeight(28)
     note:SetJustifyH("LEFT")
     note:SetJustifyV("TOP")
     note:SetText(tip)
 
     local box = CreateFrame("Frame", nil, parent)
     box:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -4)
-    box:SetWidth(BOX_WIDTH)
-    box:SetHeight(120)
     box:SetBackdrop({
         bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -288,7 +292,6 @@ local function addNameBox(parent, anchor, x, y, label, tip, listKey)
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
     edit:SetFontObject(ChatFontNormal)
-    edit:SetWidth(BOX_WIDTH - 40)
     edit:SetHeight(100)
     scroll:SetScrollChild(edit)
 
@@ -321,6 +324,13 @@ local function addNameBox(parent, anchor, x, y, label, tip, listKey)
     end)
 
     nameBoxes[#nameBoxes + 1] = { edit = edit, key = listKey }
+    box.heading = heading
+    function box:Resize(width)
+        note:SetWidth(width)
+        self:SetWidth(width)
+        edit:SetWidth(width - 40)
+    end
+    box:Resize(180)
     return box
 end
 
@@ -328,19 +338,32 @@ function Options:CreateAltbotsPanel()
     local sub = subPanel("Altbots", PBC.title .. ": Altbots",
         "Altbots are characters you have manually created either on your account or another, linked account. The server can't tell them apart from random bots, so list them here to use this addon to its full extent.\n\n"
             .. "Type one name per line. Commas or spaces between names work too, and capitals don't matter. "
-            .. "Changes are saved as you type. A name can be on more than one list. These lists belong to the character you're playing.",
-        56)
+            .. "Changes are saved as you type. A name can be on more than one list. These lists belong to the character you're playing.")
     self.altbotsPanel = sub
 
-    local altbots = addNameBox(sub, sub.intro, 0, -12, "Altbots",
+    -- Altbots down the left, the two quick groups (four names at most) on the right.
+    local GAP, MAX_WIDTH = 20, 260
+    local altbots = addNameBox(sub, sub.intro, -12, "Altbots",
         "Park altbots and Logout altbots act on these names when they're in your group.",
         "altbots")
-    addNameBox(sub, altbots, 0, -16, "Quick group 1",
+    local quick1 = addNameBox(sub, sub.intro, -12, "Quick group 1",
         "Left-click Quick group to log these in and invite them.",
         "quickgroup")
-    addNameBox(sub, altbots, BOX_WIDTH + 30, -16, "Quick group 2",
+    quick1:SetHeight(74)
+    local quick2 = addNameBox(sub, quick1, -12, "Quick group 2",
         "Right-click Quick group to log these in and invite them.",
         "quickgroup2")
+    quick2:SetHeight(74)
+
+    fitWidth(sub, function(width)
+        sub.intro:SetWidth(width)
+        local column = math.min(MAX_WIDTH, math.floor((width - GAP) / 2))
+        altbots:Resize(column)
+        quick1:Resize(column)
+        quick2:Resize(column)
+        quick1.heading:SetPoint("TOPLEFT", sub.intro, "BOTTOMLEFT", column + GAP, -12)
+        altbots:SetPoint("BOTTOMLEFT", quick2, "BOTTOMLEFT", -(column + GAP), 0)
+    end)
 
     InterfaceOptions_AddCategory(sub)
 end
