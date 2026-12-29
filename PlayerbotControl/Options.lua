@@ -156,7 +156,7 @@ function Options:Create()
         more:SetWidth(width)
     end)
     more:SetJustifyH("LEFT")
-    more:SetText("Switching buttons on and off, and your altbot names, are on the Buttons and Altbots pages under this one.")
+    more:SetText("Switching buttons on and off, and your altbot names, are on the Buttons and Altbots pages under this one. Altbots get their spots in the guild house on the Guild house page.")
 
     panel:SetScript("OnShow", function()
         Options:Refresh()
@@ -166,6 +166,7 @@ function Options:Create()
 
     self:CreateButtonsPanel()
     self:CreateAltbotsPanel()
+    self:CreateGuildHousePanel()
 end
 
 -- A page listed under the main one in Interface > AddOns.
@@ -380,10 +381,159 @@ function Options:FillNames()
     end
 end
 
+-------------------------------------------------------------------------------
+-- Guild house: a spot for each altbot
+-------------------------------------------------------------------------------
+
+local ROW_HEIGHT = 28
+local spotRows = {}
+
+-- The menu of one altbot: None, then every spot. A spot another altbot has is
+-- greyed out, with that altbot's name.
+local function fillSpotMenu(menu)
+    local name = menu.botName
+    if not name then
+        return
+    end
+    local current = PBC.GuildHouse:SpotOf(name)
+
+    local function choose(id)
+        PBC.GuildHouse:Assign(name, id)
+        Options:FillSpots()
+    end
+
+    local info = UIDropDownMenu_CreateInfo()
+    info.text = "None"
+    info.checked = not current
+    info.func = function() choose(nil) end
+    UIDropDownMenu_AddButton(info)
+
+    for _, spot in ipairs(PBC.GuildHouse:Spots() or {}) do
+        local id = spot.id
+        local mine = current and current.id == id
+        local holder = not mine and PBC.GuildHouse:HolderOf(id)
+        info = UIDropDownMenu_CreateInfo()
+        info.text = holder and (spot.name .. " (" .. holder .. ")") or spot.name
+        info.checked = mine
+        info.disabled = holder and 1 or nil
+        info.func = function() choose(id) end
+        UIDropDownMenu_AddButton(info)
+    end
+end
+
+local function spotRow(parent, index)
+    local row = spotRows[index]
+    if row then
+        return row
+    end
+    row = CreateFrame("Frame", nil, parent)
+    row:SetWidth(340)
+    row:SetHeight(ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
+
+    local label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("LEFT", row, "LEFT", 4, 0)
+    label:SetWidth(120)
+    label:SetJustifyH("LEFT")
+    row.label = label
+
+    local menu = CreateFrame("Frame", newName("Menu"), row, "UIDropDownMenuTemplate")
+    menu:SetPoint("LEFT", row, "LEFT", 116, -2)
+    UIDropDownMenu_SetWidth(menu, 140)
+    row.menu = menu
+
+    spotRows[index] = row
+    return row
+end
+
+function Options:CreateGuildHousePanel()
+    local sub = subPanel("Guild house", PBC.title .. ": Guild house",
+        "Shift-click Park altbots to send your altbots to these spots in your guild house. Altbots set to None are left as they are. "
+            .. "The names come from the Altbots page. These spots belong to the character you're playing.")
+    self.guildHousePanel = sub
+
+    -- Shown instead of the list when there is nothing to choose.
+    local note = sub:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    note:SetPoint("TOPLEFT", sub.intro, "BOTTOMLEFT", 0, -16)
+    note:SetJustifyH("LEFT")
+    sub.note = note
+
+    local scroll = CreateFrame("ScrollFrame", newName("Scroll"), sub, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", sub.intro, "BOTTOMLEFT", 0, -12)
+    scroll:SetPoint("BOTTOMRIGHT", sub, "BOTTOMRIGHT", -36, 16)
+    local list = CreateFrame("Frame", nil, scroll)
+    list:SetWidth(340)
+    list:SetHeight(ROW_HEIGHT)
+    scroll:SetScrollChild(list)
+    sub.scroll, sub.list = scroll, list
+
+    fitWidth(sub, function(width)
+        sub.intro:SetWidth(width)
+        note:SetWidth(width)
+    end)
+
+    -- Read the spots again each time, in case they changed on the server.
+    sub:SetScript("OnShow", function()
+        PBC.GuildHouse:Check()
+        Options:Refresh()
+    end)
+
+    InterfaceOptions_AddCategory(sub)
+end
+
+function Options:FillSpots()
+    local sub = self.guildHousePanel
+    if not sub or not sub:IsShown() then
+        return
+    end
+
+    local names = PBC.chardb.altbots
+    local text
+    if not IsInGuild() then
+        text = "You're not in a guild."
+    elseif not PBC.GuildHouse:Spots() then
+        if PBC.GuildHouse:IsChecking() then
+            text = "Asking the server for the spots..."
+        elseif PBC.GuildHouse:HasAnswered() then
+            text = "Not available: your guild has no guild house, or the server's guild house module can't park altbots."
+        else
+            text = "The server didn't answer. Open this page again to retry."
+        end
+    elseif #names == 0 then
+        text = "Your Altbots list is empty. Add names on the Altbots page first."
+    end
+
+    if text then
+        sub.note:SetText(text)
+        sub.note:Show()
+        sub.scroll:Hide()
+        return
+    end
+    sub.note:Hide()
+    sub.scroll:Show()
+
+    for index, name in ipairs(names) do
+        local row = spotRow(sub.list, index)
+        row.label:SetText(name)
+        if row.menu.botName ~= name then
+            row.menu.botName = name
+            UIDropDownMenu_Initialize(row.menu, fillSpotMenu)
+        end
+        local spot = PBC.GuildHouse:SpotOf(name)
+        UIDropDownMenu_SetText(row.menu, spot and spot.name or "None")
+        row:Show()
+    end
+    for index = #names + 1, #spotRows do
+        spotRows[index]:Hide()
+    end
+    sub.list:SetHeight(#names * ROW_HEIGHT)
+end
+
 function Options:Refresh()
     local shown = (self.panel and self.panel:IsShown())
         or (self.buttonsPanel and self.buttonsPanel:IsShown())
         or (self.altbotsPanel and self.altbotsPanel:IsShown())
+        or (self.guildHousePanel and self.guildHousePanel:IsShown())
     if not shown then
         return
     end
@@ -394,6 +544,7 @@ function Options:Refresh()
         check.button:SetChecked(check.get() and true or false)
     end
     self:FillNames()
+    self:FillSpots()
 end
 
 function Options:Open()
