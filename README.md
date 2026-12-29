@@ -1,10 +1,10 @@
-# Playerbot Control 1.3.11
+# Playerbot Control 1.4.1
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.3.11-green)](https://github.com/EvilTactician/PlayerbotControl)
+[![Version](https://img.shields.io/badge/Version-1.4.1-green)](https://github.com/EvilTactician/PlayerbotControl)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **A World of Warcraft 3.3.5a addon with a small, clean control bar for your
@@ -24,8 +24,8 @@ is whispered.
 - **Group Actions** and **Upkeep** hold the less frequent orders: drink, release, revive, roll, reset,
   maintenance, autogear, sell, trade, level sync and raid tokens. A bot's bags can be opened to sell or
   trade single items.
-- **Party** looks after your altbots: bring a few in with one click, park them at an inn, or log them out,
-  without touching random bots or other players.
+- **Party** looks after your altbots: bring a few in with one click, park them at an inn or in your guild
+  house, or log them out, without touching random bots or other players.
 - The bar can be moved anywhere, resized, hidden from a minimap button, and every button can be switched
   off.
 
@@ -103,11 +103,11 @@ server can't tell them apart from random bots, so you list their names in the op
 | Button | What it does |
 | --- | --- |
 | **Quick group** | Left-click: Quick group 1. Right-click: Quick group 2. Brings in the bots on that list: logs in the ones that are offline (they join you by themselves) and invites the ones that are online, such as parked ones. Turns your party into a raid when a sixth member needs it. If a bot is stuck in another group without you, a game master's Quick group frees it (`.group remove`) and invites it again; otherwise it tells you which bot is stuck. |
-| **Park altbots** | Your listed altbots in the group stay where they are and leave the group, but stay online, for example at an inn. Random bots and players carry on as before. Each parked altbot is saved once it's on Stay. |
+| **Park altbots** | Your listed altbots in the group stay where they are and leave the group, but stay online, for example at an inn. Random bots and players carry on as before. Each parked altbot is saved once it's on Stay. **Shift-click** sends your altbots to their spots in your guild house instead (see [Guild house](#guild-house)). |
 | **Logout altbots** | Left-click: your listed altbots in the group leave it and log out. Parked altbots, random bots and players aren't affected. Right-click: every bot that is yours logs out, in your group or not, parked ones included; random bots aren't yours and stay. Both ask first, and save each bot before it logs out. |
 | **Reset raid lockouts** | Removes raid and dungeon lockouts, except for the instance each character is in. This covers normal dungeons too. Left-click: you and every bot in your group. Shift-click: you and everyone in your group, players too. Uses `.instance unbind all` if you're a game master, otherwise `.levelsync unbindall`. Asks first, naming everyone it will reset, and prints one line with the total. |
 
-Park, Logout and inviting need you to be the group leader.
+Park, Logout and inviting need you to be the group leader. Shift-click Park doesn't.
 
 A **?** on Follow / Stay or Passive / Active means no order has been given yet this session, so the addon
 doesn't know the mode. Leaving your group clears both.
@@ -131,6 +131,7 @@ Under **Interface > AddOns > Playerbot Control**, or `/pbc`:
 - **Buttons** page: switch each button on or off. A group with no buttons left disappears. **Separate
   Autogear button** gives Autogear its own button in Upkeep, even with Maintenance switched off.
 - **Altbots** page: your name lists. They belong to the character you're playing.
+- **Guild house** page: a spot in your guild house for each altbot.
 
 ### Altbots
 
@@ -141,6 +142,23 @@ Under **Interface > AddOns > Playerbot Control**, or `/pbc`:
 
 Type one name per line. Commas or spaces between names work too, capitals don't matter, and changes are
 saved as you type. A name can be on more than one list.
+
+### Guild house
+
+Only with [mod-guildhouse](https://github.com/EvilTactician/mod-guildhouse) 1.0.13 or later on the server,
+and a guild that has a guild house.
+
+The **Guild house** page has a menu for each name on your Altbots list, with the spots in the guild house.
+A spot another altbot has is greyed out. **Shift-click Park altbots** then sends every altbot with a spot to
+the guild house, where it stays until you invite it again:
+
+- Altbots in your group leave it first, and parked ones go straight there.
+- Offline ones log in one at a time. Playerbots puts each in your group for a moment, so they're skipped
+  while your group is full, you're in combat, or you're in a dungeon, raid or battleground.
+- Altbots set to None are left as they are.
+
+The server says in chat how it went and names any altbot it skipped. An altbot you take off the Altbots list
+gets its spot back when you add it again, unless you gave the spot to another one.
 
 ### Bag window
 
@@ -286,7 +304,8 @@ Server settings some buttons depend on, all in `playerbots.conf`:
 | 1.0.2 | Quick group checks every invite: it frees a bot stuck in another group (game masters), names it otherwise, and only lists bots it actually invited. |
 | 1.1.x | Careful pull and Pull, with key bindings. |
 | 1.2.x | Faster Careful pull and a chosen puller; Trade and a bag window to sell single items, with buyback; module checks remembered per realm; Logout of every bot; Autogear on Maintenance, Revive on Release; Reset dungeons removed (Reset raid lockouts covers it); bots saved before logging out and after a park or AI reset (1.2.3); you as the puller (1.2.4); Passive never saved, and Trade checks for it (1.2.5); unanswered trades cancelled (1.2.6). |
-| **1.3.x** (now) | Bag window with tabs, search, Sell shown, a Suggested tab with Clean up, Destroy for quest items and a keep list; enchanting soulbound gear from a bot's bags in the Trade window (1.3.7–1.3.8). |
+| 1.3.x | Bag window with tabs, search, Sell shown, a Suggested tab with Clean up, Destroy for quest items and a keep list; enchanting soulbound gear from a bot's bags in the Trade window (1.3.7–1.3.8). |
+| **1.4.x** (now) | Shift-click Park altbots sends them to spots in the guild house, with a Guild house options page. |
 
 ## Things to know
 

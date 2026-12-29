@@ -1212,6 +1212,9 @@ add({
         tooltip:AddLine("Your altbots in this group stay where they are now and leave the group. They stay online.", 1, 1, 1, true)
         tooltip:AddLine("Random bots and players aren't affected: they keep following, or staying, as before.", 0.7, 0.7, 0.7, true)
         tooltip:AddLine("Invite them, or use Quick group, to have them join you again.", 0.7, 0.7, 0.7, true)
+        if PBC.GuildHouse:Spots() then
+            tooltip:AddLine("Shift-click: send your altbots to their spots in the guild house, wherever they are. Offline ones log in first, one at a time. Set the spots in the options under Guild house.", 1, 1, 1, true)
+        end
     end,
     Click = function()
         if PBC.busy.park then
@@ -1219,6 +1222,15 @@ add({
         end
         if #PBC.chardb.altbots == 0 then
             noNames("Park altbots", "Altbots")
+            return
+        end
+        if IsShiftKeyDown() and PBC.GuildHouse:Spots() then
+            if PBC.GuildHouse:Park() then
+                setBusy("park", true)
+                PBC:After(3, function()
+                    setBusy("park", false)
+                end)
+            end
             return
         end
         if not needGroup("Park altbots") then

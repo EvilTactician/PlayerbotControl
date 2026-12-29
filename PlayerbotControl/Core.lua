@@ -251,6 +251,7 @@ events:SetScript("OnEvent", function(self, event, ...)
             -- sends no checks at all.
             PBC:After(4, function()
                 PBC:ProbeModules(true)
+                PBC.GuildHouse:CheckUnknown()
             end)
             -- The group isn't known for the first moments after loading.
             PBC:After(5, function()
@@ -328,7 +329,7 @@ SlashCmdList["PLAYERBOTCONTROL"] = function(input)
         PBC:Refresh()
         PBC:Print("Bar moved back to the middle of the screen at normal size.")
     elseif cmd == "status" then
-        PBC:Print("Version " .. PBC.version .. ". " .. PBC.Bridge:StatusText() .. " Modules: " .. PBC:ModuleStatusText() .. ".")
+        PBC:Print("Version " .. PBC.version .. ". " .. PBC.Bridge:StatusText() .. " Modules: " .. PBC:ModuleStatusText() .. ", " .. PBC.GuildHouse:StatusText() .. ".")
     elseif cmd == "" or cmd == "options" or cmd == "config" then
         PBC.Options:Open()
     else
