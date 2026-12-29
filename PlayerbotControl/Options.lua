@@ -458,7 +458,8 @@ function Options:CreateGuildHousePanel()
     note:SetJustifyH("LEFT")
     sub.note = note
 
-    local scroll = CreateFrame("ScrollFrame", newName("Scroll"), sub, "UIPanelScrollFrameTemplate")
+    local scrollName = newName("Scroll")
+    local scroll = CreateFrame("ScrollFrame", scrollName, sub, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", sub.intro, "BOTTOMLEFT", 0, -12)
     scroll:SetPoint("BOTTOMRIGHT", sub, "BOTTOMRIGHT", -36, 16)
     local list = CreateFrame("Frame", nil, scroll)
@@ -466,6 +467,20 @@ function Options:CreateGuildHousePanel()
     list:SetHeight(ROW_HEIGHT)
     scroll:SetScrollChild(list)
     sub.scroll, sub.list = scroll, list
+
+    -- The scroll bar only shows when the list is too long for the page.
+    local bar = _G[scrollName .. "ScrollBar"]
+    function sub:ShowBar()
+        if list:GetHeight() > scroll:GetHeight() + 1 then
+            bar:Show()
+        else
+            scroll:SetVerticalScroll(0)
+            bar:Hide()
+        end
+    end
+    scroll:HookScript("OnSizeChanged", function()
+        sub:ShowBar()
+    end)
 
     fitWidth(sub, function(width)
         sub.intro:SetWidth(width)
@@ -527,6 +542,7 @@ function Options:FillSpots()
         spotRows[index]:Hide()
     end
     sub.list:SetHeight(#names * ROW_HEIGHT)
+    sub:ShowBar()
 end
 
 function Options:Refresh()
